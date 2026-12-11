@@ -12,7 +12,7 @@ This roadmap replaces the frozen beta backlog. The [previous beta plan](PLAN_BET
 
 ## Current foundation
 
-Version 0.2.5 is a developer preview. The implementation includes saved profiles and OS-stored passwords, TLS/SSH, SQL Server Windows Authentication on Windows, query tabs sharing connections, transactions/cancellation, SQL files and recovery, snippets/history/parameters, completion/formatting, split editors, themes, paginated table browsing and conservative editing, object inspection and basic schema changes, diagrams/comparisons, migration export, import/full-result export, backup/restore, plans, and session/lock tools.
+Version 0.2.6 is a developer preview. The implementation includes saved profiles and OS-stored passwords, TLS/SSH, SQL Server Windows Authentication on Windows, query tabs sharing connections, transactions/cancellation, SQL files and recovery, snippets/history/parameters, completion/formatting, split editors, themes, paginated table browsing and conservative editing, object inspection and basic schema changes, diagrams/comparisons, migration export, import/full-result export, backup/restore, plans, and session/lock tools.
 
 Adapters exist for PostgreSQL, MySQL, MariaDB, SQL Server, Azure SQL, SQLite, DuckDB and Oracle Thin mode. Capability, authentication and qualification differ by engine. Azure SQL remains experimental; local TDS coverage does not qualify the cloud service.
 
@@ -76,7 +76,7 @@ Final local qualification passed **1,171 unit tests with three platform skips**,
 
 Dated B01–B17 delivery records remain in the [archived beta plan](PLAN_BETA_ARCHIVE.md#beta-release-checklist).
 
-### 0.2.5 qualification in progress
+### 0.2.5 qualification baseline
 
 The initial 0.2.5 candidate is development commit `c587617ea19afc1d78dda8bebdd7575adb93062d`. Its [development push CI](https://github.com/ziodex/db-commander/actions/runs/41861820994) qualifies that commit separately from Milestone 4 PR CI. The promotion head must contain the previous main promotion merge and pass its own development push CI. [Promotion requirements](GITHUB_ACTIONS.md#promoting-development-to-main)
 
