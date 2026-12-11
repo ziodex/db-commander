@@ -2,6 +2,8 @@
 
 ## Unreleased — beta preparation
 
+- Added a default-on confirmation before running SQL that may change data or database objects. The confirmation can be turned off in **Preferences → Execution**.
+
 - Added server-engine security-principal inspection, role membership and privilege views, and copyable manual SQL previews for role, membership and table privilege changes. PostgreSQL, MySQL, MariaDB, SQL Server, Azure SQL and Oracle also support reviewed role and account changes, with engine-specific grant and removal rules.
 
 - Added reviewed database lifecycle and maintenance actions with engine-specific availability, permission checks, and outcome reporting.
@@ -14,7 +16,7 @@
 
 - Added server-side catalog search, forward/backward object pages and lazy table children, with targeted inspection beyond the completion preview. Existing permissions, session ownership and metadata limits remain explicit.
 
-No beta release has been declared. Package version 0.2.5 remains a developer preview; signed distribution and the final beta version are pending the [release gates](docs/PLAN.md#beta-release-checklist).
+Package version 0.2.6 remains a developer preview. Signed distribution and the beta release are pending the [release gates](docs/PLAN.md#beta-release-checklist).
 
 - Added guided backup/restore configuration and advisory checks, native file/tools-folder choices with remembered folders, clearer server-side locations, searchable job history and explicit connections to successful restored targets without SQL replay. Existing target, transaction, cancellation and recovery protections remain in force.
 
