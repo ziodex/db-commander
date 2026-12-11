@@ -1,4 +1,4 @@
-import { waitForWorkspaceReady } from './workspace-ready'
+import { waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 import { tableDataAction } from './table-data-actions'
 import { _electron as electron, test, expect, type ElectronApplication, type Page } from '@playwright/test'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -27,7 +27,7 @@ for (const engine of ['sqlite', 'duckdb'] as const) test(`saved table layouts ${
   }
   async function run(sql: string) {
     await page.locator('.monaco-editor').click(); await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A'); await page.keyboard.insertText(sql); await page.keyboard.press('Escape')
-    await page.getByRole('button', { name: /^Run SQL/ }).click()
+    await runWorkspaceSql(page)
     await expect(page.locator('.status-text')).toHaveText('Completed'); await expect(page.getByRole('button', { name: /^Run SQL/ })).toBeEnabled()
   }
   async function browse() {

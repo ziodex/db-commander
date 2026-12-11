@@ -1,4 +1,4 @@
-import { enterWorkspaceSql, waitForConnectionIdle, waitForWorkspaceReady } from './workspace-ready'
+import { enterWorkspaceSql, waitForConnectionIdle, waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 import { _electron as electron, test, expect } from '@playwright/test'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -19,7 +19,7 @@ for(const engine of engineSchema.options) test(`visual query builder ${engine}: 
   async function run(sql: string) {
     await waitForConnectionIdle(page)
     await enterWorkspaceSql(page, sql)
-    await page.getByRole('button', { name: /^Run SQL/ }).click()
+    await runWorkspaceSql(page)
     await expect(page.locator('.status-text')).toHaveText('Completed')
     await waitForConnectionIdle(page)
   }

@@ -1,4 +1,4 @@
-import { waitForWorkspaceReady } from './workspace-ready'
+import { waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 import { tableAction, tableNode } from './explorer-actions'
 import { openSeparateQueryTab } from './separate-query-tab'
 import { _electron as electron, test, expect } from '@playwright/test'
@@ -18,7 +18,7 @@ for (const engine of engineSchema.options) test(`${engine} staged grid edits, tr
     await page.locator('.monaco-editor').click(); await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A'); await page.keyboard.insertText(sql); await page.keyboard.press('Escape')
   }
   async function run(sql: string) {
-    await enter(sql); await page.getByRole('button', { name: /^Run SQL/ }).click()
+    await enter(sql); await runWorkspaceSql(page)
     await expect(page.locator('.status-text')).toHaveText('Completed'); await expect(page.getByRole('button', { name: /^Run SQL/ })).toBeEnabled()
   }
   async function edit() {

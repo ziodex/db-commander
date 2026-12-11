@@ -2,7 +2,7 @@ import { _electron as electron, expect, test } from '@playwright/test'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { waitForWorkspaceReady } from './workspace-ready'
+import { waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 import { withClipboard } from './clipboard-fixture'
 
 test('D1 stages duplicate, spreadsheet paste, large values and SQL preview from a fresh query source', async ({}, info) => {
@@ -14,7 +14,7 @@ test('D1 stages duplicate, spreadsheet paste, large values and SQL preview from 
   async function run(sql: string) {
     await app.evaluate(({ app, BrowserWindow }) => { app.focus({ steal: true }); BrowserWindow.getAllWindows()[0].focus() })
     await page.locator('.monaco-editor').click(); await page.keyboard.press(`${modifier}+A`); await page.keyboard.insertText(sql); await page.keyboard.press('Escape')
-    await page.getByRole('button', { name: /^Run SQL/ }).click(); await expect(page.locator('.status-text')).toHaveText('Completed'); await expect(page.getByRole('button', { name: /^Run SQL/ })).toBeEnabled()
+    await runWorkspaceSql(page); await expect(page.locator('.status-text')).toHaveText('Completed'); await expect(page.getByRole('button', { name: /^Run SQL/ })).toBeEnabled()
   }
   try {
     await waitForWorkspaceReady(page)
@@ -120,7 +120,7 @@ test('D1 edits native binary bytes as hexadecimal without treating them as SQL',
     await form.getByRole('button', { name: 'Connect', exact: true }).click(); await expect(form).not.toBeVisible()
     await app.evaluate(({ app, BrowserWindow }) => { app.focus({ steal: true }); BrowserWindow.getAllWindows()[0].focus() })
     await page.locator('.monaco-editor').click(); await page.keyboard.press(`${modifier}+A`); await page.keyboard.insertText("CREATE TABLE binary_test(id INTEGER PRIMARY KEY, payload BLOB); INSERT INTO binary_test VALUES (1,from_hex('00ff')); SELECT * FROM main.binary_test;"); await page.keyboard.press('Escape')
-    await page.getByRole('button', { name: /^Run SQL/ }).click(); await expect(page.locator('.status-text')).toHaveText('Completed'); await expect(page.getByRole('button', { name: /^Run SQL/ })).toBeEnabled()
+    await runWorkspaceSql(page); await expect(page.locator('.status-text')).toHaveText('Completed'); await expect(page.getByRole('button', { name: /^Run SQL/ })).toBeEnabled()
     await page.getByRole('button', { name: 'Edit source table', exact: true }).click()
     await page.getByRole('dialog', { name: 'Open source table for editing' }).getByRole('button', { name: 'Open table' }).click()
     await expect(page.locator('.status-text')).toHaveText('Table loaded')

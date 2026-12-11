@@ -1,4 +1,4 @@
-import { waitForWorkspaceReady } from './workspace-ready'
+import { waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 import { _electron as electron, test, expect, type ElectronApplication, type Page } from '@playwright/test'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -27,7 +27,7 @@ async function connect(page: Page) {
   })
   await page.locator('.monaco-editor').click(); await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A')
   await page.keyboard.insertText("CREATE TABLE preserved(value); INSERT INTO preserved VALUES('committed');")
-  await page.getByRole('button', { name: /^Run SQL/ }).click(); await expect(page.locator('.status-text')).toHaveText('Completed')
+  await runWorkspaceSql(page); await expect(page.locator('.status-text')).toHaveText('Completed')
   // DDL completion starts a separate schema refresh. The public backup RPC
   // must wait for the same idle state required by the application's controls.
   await expect(page.getByRole('button', { name: /^Run SQL/ })).toBeEnabled()

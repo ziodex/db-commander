@@ -1,4 +1,4 @@
-import { enterWorkspaceSql, waitForConnectionIdle, waitForWorkspaceReady } from './workspace-ready'
+import { enterWorkspaceSql, waitForConnectionIdle, waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 import { tableAction, tableNode } from './explorer-actions'
 import { _electron as electron, test, expect } from '@playwright/test'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -17,7 +17,7 @@ for (const engine of engineSchema.options) test(`catalog ${engine}: object group
   async function run(sql: string) {
     await waitForConnectionIdle(page)
     await enterWorkspaceSql(page, sql)
-    await page.getByRole('button', { name: /^Run SQL/ }).click(); await expect(page.locator('.status-text')).toHaveText('Completed')
+    await runWorkspaceSql(page); await expect(page.locator('.status-text')).toHaveText('Completed')
     await expect(page.getByRole('button', { name: /^Run SQL/ })).toBeEnabled()
     await expect(page.getByRole('button', { name: 'Refresh schema', exact: true })).toBeEnabled({ timeout: 60000 })
   }

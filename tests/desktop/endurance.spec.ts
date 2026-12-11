@@ -1,4 +1,4 @@
-import { waitForWorkspaceReady } from './workspace-ready'
+import { waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 import { _electron as electron, test, expect, type ElectronApplication, type Page, type CDPSession } from '@playwright/test'
 import { createReadStream, mkdtempSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
@@ -22,7 +22,7 @@ async function enter(page: Page, sql: string) {
 async function run(page: Page, sql: string) {
   await enter(page, sql)
   await page.evaluate(() => { (window as any).enduranceProbe.complete = undefined })
-  await page.getByRole('button', { name: /^Run SQL/ }).click()
+  await runWorkspaceSql(page)
   await expect.poll(() => page.evaluate(() => (window as any).enduranceProbe.complete?.status)).toBe('completed')
   await expect(page.getByRole('button', { name: /^Run SQL/ })).toBeEnabled()
   if (await page.locator('.result-tabs button').count()) await page.locator('.result-tabs button').last().click()

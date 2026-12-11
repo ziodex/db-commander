@@ -2,7 +2,7 @@ import { _electron as electron, expect, test, type ElectronApplication, type Pag
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { waitForWorkspaceReady } from './workspace-ready'
+import { waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 import { databaseAction, queryTool } from './workspace-actions'
 
 test('Q2 analysis workspace compares native captures, restores diagrams and opens project SQL files', async ({}, info) => {
@@ -63,7 +63,7 @@ test('Q2 analysis workspace compares native captures, restores diagrams and open
   try {
     page = await launch(); await connect('create')
     await enter('CREATE TABLE q2_sales(id INTEGER PRIMARY KEY, amount INTEGER); INSERT INTO q2_sales VALUES (1,4),(2,6);')
-    await page.getByRole('button', { name: /^Run SQL/ }).click()
+    await runWorkspaceSql(page)
     await expect(page.locator('.status-text')).toHaveText('Completed')
     await expect(page.getByRole('button', { name: /^Run SQL/ })).toBeEnabled()
 

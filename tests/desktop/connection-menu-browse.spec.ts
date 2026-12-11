@@ -1,4 +1,4 @@
-import { waitForWorkspaceReady } from './workspace-ready'
+import { waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 import { _electron as electron, test, expect } from '@playwright/test'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -42,7 +42,7 @@ for (const engine of ['sqlite', 'duckdb'] as const) test(`${engine}: connection 
 
     const setup = 'CREATE TABLE "orders report" (id INTEGER PRIMARY KEY, name VARCHAR(40)); INSERT INTO "orders report" VALUES (42, \'Sample order\');'
     await page.locator('.monaco-editor').click(); await page.keyboard.press(`${key}+A`); await page.keyboard.insertText(setup); await page.keyboard.press('Escape')
-    await page.getByRole('button', { name: /^Run SQL/ }).click(); await expect(page.locator('.status-text')).toHaveText('Completed')
+    await runWorkspaceSql(page); await expect(page.locator('.status-text')).toHaveText('Completed')
     // Hold the first browse reply so tab ownership is exercised during loading.
     await app.evaluate(({ ipcMain }) => {
       const original = (ipcMain as any)._invokeHandlers.get('sql:editGrid')
@@ -123,7 +123,7 @@ for (const engine of ['sqlite', 'duckdb'] as const) test(`${engine}: named brows
   const page = await app.firstWindow(), key = process.platform === 'darwin' ? 'Meta' : 'Control'
   async function run(sql: string) {
     await page.locator('.monaco-editor').click(); await page.keyboard.press(`${key}+A`); await page.keyboard.insertText(sql); await page.keyboard.press('Escape')
-    await page.getByRole('button', { name: /^Run SQL/ }).click(); await expect(page.locator('.status-text')).toHaveText('Completed')
+    await runWorkspaceSql(page); await expect(page.locator('.status-text')).toHaveText('Completed')
     await expect(page.getByRole('button', { name: /^Run SQL/ })).toBeEnabled()
   }
   try {

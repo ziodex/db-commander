@@ -4,7 +4,7 @@ import { engineNames, engineSchema, type DatabaseEngine } from '../shared/databa
 import { DEFAULT_EDITOR_SHORTCUTS, editorShortcutSchema, shortcutLabel, type EditorShortcut, type EditorShortcuts } from '../shared/editor-shortcuts'
 
 const sections = [
-  ['display', 'Display'], ['shortcuts', 'Shortcuts'], ['tabs', 'Tabs'], ['indentation', 'Indentation'],
+  ['display', 'Display'], ['shortcuts', 'Shortcuts'], ['tabs', 'Tabs'], ['execution', 'Execution'], ['indentation', 'Indentation'],
   ['formatting', 'SQL formatting'], ['transfer', 'Import / export']
 ] as const
 type Section = typeof sections[number][0]
@@ -66,7 +66,7 @@ export function EditorSettingsDialog({ settings, onApply, onClose }: {
       const path = parsed.error.issues[0]?.path, engine = engineSchema.safeParse(path?.[1])
       // Bring invalid values back into view, including another tab or engine scope.
       const target = path?.[0] === 'engineFormatting' || path?.[0] === 'formatting' ? 'formatting'
-        : path?.[0] === 'confirmTabClose' || path?.[0] === 'confirmDatabaseSwitch' ? 'tabs' : path?.[0] === 'shortcuts' ? 'shortcuts' : path?.[0] === 'tabSize' || path?.[0] === 'insertSpaces' ? 'indentation' : 'display'
+        : path?.[0] === 'confirmTabClose' || path?.[0] === 'confirmDatabaseSwitch' ? 'tabs' : path?.[0] === 'confirmQueryChanges' ? 'execution' : path?.[0] === 'shortcuts' ? 'shortcuts' : path?.[0] === 'tabSize' || path?.[0] === 'insertSpaces' ? 'indentation' : 'display'
       setSection(target)
       if (path?.[0] === 'engineFormatting' && engine.success) {
         setScope(engine.data); setError(`Check the ${engineNames[engine.data]} formatting values. Enter whole numbers within the ranges shown.`)
@@ -121,6 +121,10 @@ export function EditorSettingsDialog({ settings, onApply, onClose }: {
         <p id="confirm-tab-close-description">Show a warning with options to keep, save or close the tab. When off, closing a tab immediately discards its unsaved SQL and results.</p>
         <label className="check-field"><input type="checkbox" checked={draft.confirmDatabaseSwitch !== false} aria-describedby="confirm-database-switch-description" onChange={event => change({ confirmDatabaseSwitch: event.target.checked })}/>Confirm before switching databases</label>
         <p id="confirm-database-switch-description">Show a warning before switching this tab to another database. Switching opens a fresh connection and clears this tab’s results, temporary tables and session settings.</p>
+      </fieldset>
+      <fieldset role="tabpanel" id="preferences-panel-execution" aria-labelledby="preferences-tab-execution" hidden={section !== 'execution'} disabled={Boolean(busy)}><legend className="sr-only">Execution</legend>
+        <label className="check-field"><input type="checkbox" checked={draft.confirmQueryChanges !== false} aria-describedby="confirm-query-changes-description" onChange={event => change({ confirmQueryChanges: event.target.checked })}/>Confirm before running SQL that may change the database</label>
+        <p id="confirm-query-changes-description">Pause before running SQL that can change rows or database objects, including scripts with a mix of reads and writes.</p>
       </fieldset>
       <fieldset role="tabpanel" id="preferences-panel-indentation" aria-labelledby="preferences-tab-indentation" hidden={section !== 'indentation'} disabled={Boolean(busy)}><legend className="sr-only">Indentation</legend>
         <div className="form-row">

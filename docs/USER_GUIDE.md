@@ -12,6 +12,8 @@ The app is **Db Commander**, developer-preview version 0.2.5. **Help → About D
 
 Highlight SQL, right-click inside the selection and choose **Run selected SQL** to execute only that range. The same menu provides **Run current statement / batch**. Existing transaction and protected-profile rules apply. Whitespace-only selections run nothing.
 
+By default, Db Commander asks for confirmation before running SQL that may change rows or database objects. The dialog shows the target connection and database. To turn it off, open **Preferences → Execution**, clear **Confirm before running SQL that may change the database**, and apply the settings. The check uses the submitted SQL text, so a function called by a SELECT can still have side effects that the editor cannot detect.
+
 On a query failure, **Go to failed statement/batch** selects the affected SQL without running it. When only the submitted range is known, the action is labeled **Go to executed SQL**. Editing the buffer disables the link until it matches the executed text again. This locates the execution unit, not an exact native error column. See [execution behavior and limits](IMPLEMENTATION.md#current-statement-execution-and-error-navigation).
 
 ## SQL intelligence
@@ -484,7 +486,7 @@ Open the sidebar cog or **Workspace → Preferences**, or search for **preferenc
 
 **Apply settings** saves these choices for all application windows, query tabs and future launches. **Cancel**, Escape and the close button discard the draft. **Reset defaults** changes the draft until you apply it. Defaults are 13 px text, wrapping, absolute line numbers, no minimap, automatic suggestions, two-space indentation, expression width 50 and one blank line between statements.
 
-Preferences are grouped into **Display**, **Shortcuts**, **Tabs**, **Indentation**, **SQL formatting** and **Import / export** tabs. Fields scroll independently while Apply, Cancel and Reset defaults remain visible. **Tabs** includes confirmations for closing tabs and switching databases, both enabled by default. Disabling a confirmation retains running-query, transaction and staged-edit safeguards.
+Preferences are grouped into **Display**, **Shortcuts**, **Tabs**, **Execution**, **Indentation**, **SQL formatting** and **Import / export** tabs. Fields scroll independently while Apply, Cancel and Reset defaults remain visible. **Tabs** includes confirmations for closing tabs and switching databases, both enabled by default. **Execution** controls confirmation for SQL that may change the database.
 
 Under **SQL formatting → Formatting settings for**, choose a database type and enable **Use custom formatting** to override its indentation and spacing. Each type inherits global defaults until customized; SQL Server and Azure SQL can have different styles. Custom formatting applies to all tabs using that database type, including disconnected tabs, and to document or selection formatting from the toolbar, shortcut or editor context menu. Turn off custom formatting to follow the current defaults again. Reset defaults clears all custom styles when applied.
 

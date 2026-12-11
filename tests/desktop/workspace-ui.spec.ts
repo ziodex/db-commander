@@ -1,4 +1,4 @@
-import { waitForWorkspaceReady } from './workspace-ready'
+import { waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 import { _electron as electron, test, expect, type ElectronApplication, type Page } from '@playwright/test'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -119,7 +119,7 @@ test('compact connection form and primary controls preserve query and transactio
   const run = page.getByRole('button', { name: /^Run SQL/ })
   await expect(run).toBeEnabled(); await expect(run).toBeInViewport()
   await page.locator('.monaco-editor').click(); await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A')
-  await page.keyboard.insertText('CREATE TABLE example (answer INTEGER); INSERT INTO example VALUES (42); SELECT * FROM example;'); await page.keyboard.press('Escape'); await run.click()
+  await page.keyboard.insertText('CREATE TABLE example (answer INTEGER); INSERT INTO example VALUES (42); SELECT * FROM example;'); await page.keyboard.press('Escape'); await runWorkspaceSql(page)
   await page.getByRole('button', { name: 'Result 3', exact: true }).click()
   await expect(page.getByRole('cell', { name: '42', exact: true })).toBeVisible()
   const table = page.locator('.schema-object > button').filter({ has: page.getByText('example', { exact: true }) })

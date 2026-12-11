@@ -2,7 +2,7 @@ import { _electron as electron, expect, test, type ElectronApplication, type Loc
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { enterWorkspaceSql as enter, waitForConnectionIdle, waitForWorkspaceReady } from './workspace-ready'
+import { enterWorkspaceSql as enter, waitForConnectionIdle, waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 import { withClipboard } from './clipboard-fixture'
 
 const key = process.platform === 'darwin' ? 'Meta' : 'Control'
@@ -21,7 +21,7 @@ async function connect(page: Page, engine: 'sqlite' | 'duckdb') {
   await form.getByLabel('Save connection profile').uncheck(); await form.getByRole('button', { name: 'Connect', exact: true }).click(); await expect(form).toHaveCount(0)
 }
 async function run(page: Page, sql: string) {
-  await enter(page, sql); await page.getByRole('button', { name: /^Run SQL/ }).click(); await expect(page.locator('.status-text')).toHaveText('Completed')
+  await enter(page, sql); await runWorkspaceSql(page); await expect(page.locator('.status-text')).toHaveText('Completed')
 }
 const live = (page: Page) => page.getByRole('region', { name: 'Live result', exact: true })
 const pinned = (page: Page) => page.getByRole('region', { name: 'Pinned result', exact: true })

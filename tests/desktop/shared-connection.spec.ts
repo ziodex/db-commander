@@ -1,4 +1,4 @@
-import { waitForWorkspaceReady } from './workspace-ready'
+import { waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 import { _electron as electron, test, expect } from '@playwright/test'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -12,7 +12,7 @@ for (const engine of ['sqlite', 'duckdb'] as const) test(`${engine}: tabs share 
   const page = await app.firstWindow(), key = process.platform === 'darwin' ? 'Meta' : 'Control'
   async function run(sql: string) {
     await page.locator('.monaco-editor').click(); await page.keyboard.press(`${key}+A`); await page.keyboard.insertText(sql); await page.keyboard.press('Escape')
-    await page.getByRole('button', { name: /^Run SQL/ }).click(); await expect(page.locator('.status-text')).toHaveText('Completed')
+    await runWorkspaceSql(page); await expect(page.locator('.status-text')).toHaveText('Completed')
     await expect(page.getByRole('button', { name: /^Run SQL/ })).toBeEnabled()
   }
   const traffic = () => app.evaluate(() => (globalThis as any).connectionTraffic as { method: string; sessionId: string }[])

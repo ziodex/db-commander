@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { tableAction } from './explorer-actions'
-import { waitForConnectionIdle, waitForWorkspaceReady } from './workspace-ready'
+import { waitForConnectionIdle, waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 
 for (const engine of ['sqlite', 'duckdb'] as const) test(`object source ${engine}: compare, review and apply a view`, async ({}, testInfo) => {
   test.setTimeout(120000)
@@ -19,7 +19,7 @@ for (const engine of ['sqlite', 'duckdb'] as const) test(`object source ${engine
     await expect(input).toBeEditable(); await editor.click(); await expect(input).toBeFocused()
     await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A'); await page.keyboard.insertText(sql); await page.keyboard.press('Escape')
     await expect(editor).toContainText(sql)
-    await page.getByRole('button', { name: /^Run SQL/ }).click(); await expect(page.locator('.status-text')).toHaveText('Completed')
+    await runWorkspaceSql(page); await expect(page.locator('.status-text')).toHaveText('Completed')
     await expect.poll(async () => (await page.evaluate(() => window.dbCommander.history()))[0]?.sql).toBe(sql)
     await expect(page.getByRole('button', { name: 'Refresh schema', exact: true })).toBeEnabled({ timeout: 60000 })
   }
@@ -100,7 +100,7 @@ test('object source review remains reachable across themes and zoom', async ({},
     await app.evaluate(({ BrowserWindow }) => { const window = BrowserWindow.getAllWindows()[0]; window.show(); window.focus() })
     await expect(run).toBeEnabled(); await expect(input).toBeEditable(); await editor.click(); await expect(input).toBeFocused()
     await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A'); await page.keyboard.insertText('CREATE VIEW source_layout AS SELECT 1 AS id'); await page.keyboard.press('Escape')
-    await expect(editor).toContainText('CREATE VIEW source_layout'); await run.click(); await expect(page.locator('.status-text')).toHaveText('Completed')
+    await expect(editor).toContainText('CREATE VIEW source_layout'); await runWorkspaceSql(page); await expect(page.locator('.status-text')).toHaveText('Completed')
     await expect(page.getByRole('button', { name: 'Refresh schema', exact: true })).toBeEnabled({ timeout: 60000 })
     for (const theme of ['dark', 'light'] as const) {
       await page.getByRole('button', { name: 'Workspace', exact: true }).click(); await page.getByRole('menuitem', { name: 'Preferences', exact: true }).click()

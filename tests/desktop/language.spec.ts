@@ -1,4 +1,4 @@
-import { waitForWorkspaceReady } from './workspace-ready'
+import { waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 import { _electron as electron, test, expect } from '@playwright/test'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -17,7 +17,7 @@ for (const engine of engineSchema.options) test(`${engine} schema autocomplete a
   }
   async function text() { return page.evaluate(async () => { const workspace = await window.dbCommander.loadWorkspace(); return workspace?.tabs.find(tab => tab.id === workspace.activeTabId)?.sql }) }
   async function run(sql: string) {
-    await enter(sql); await page.getByRole('button', { name: /^Run SQL/ }).click(); await expect(page.locator('.status-text')).toHaveText('Completed')
+    await enter(sql); await runWorkspaceSql(page); await expect(page.locator('.status-text')).toHaveText('Completed')
     await expect(page.getByRole('button', { name: /^Run SQL/ })).toBeEnabled()
   }
   try {

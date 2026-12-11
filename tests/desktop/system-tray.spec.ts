@@ -1,4 +1,4 @@
-import { waitForWorkspaceReady } from './workspace-ready'
+import { waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 import { _electron as electron, test, expect, type ElectronApplication, type Page, type JSHandle } from '@playwright/test'
 import type { BrowserWindow } from 'electron'
 import { mkdtempSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
@@ -86,7 +86,7 @@ test('system tray is opt-in, restores buffers and sessions, and persists across 
     const form = page.getByRole('dialog'); await form.getByLabel('Database engine').selectOption('sqlite'); await form.getByLabel('Open mode').selectOption('memory')
     await form.getByRole('button', { name: 'Connect', exact: true }).click(); await expect(form).not.toBeVisible()
     const sql = 'create temp table tray_data(n integer); insert into tray_data values(42); select n from tray_data;'
-    await enter(page, sql); await page.getByRole('button', { name: /^Run SQL/ }).click()
+    await enter(page, sql); await runWorkspaceSql(page)
     await expect(page.locator('.status-text')).toHaveText('Completed')
     if (await page.locator('.result-tabs button').count()) await page.locator('.result-tabs button').last().click()
     await expect(page.getByRole('cell', { name: '42', exact: true })).toBeVisible()
@@ -167,7 +167,7 @@ test('system tray quit honors transaction cancellation and failed preference wri
     const form = page.getByRole('dialog'); await form.getByLabel('Database engine').selectOption('sqlite'); await form.getByLabel('Open mode').selectOption('memory')
     await form.getByRole('button', { name: 'Connect', exact: true }).click(); await expect(form).not.toBeVisible()
     await enter(page, 'begin; create table tray_transaction(n integer); insert into tray_transaction values(7);')
-    await page.getByRole('button', { name: /^Run SQL/ }).click(); await expect(page.locator('.transaction-badge')).toHaveText('In transaction')
+    await runWorkspaceSql(page); await expect(page.locator('.transaction-badge')).toHaveText('In transaction')
     const native = await app.browserWindow(page); await minimize(native)
     await expect.poll(() => native.evaluate(window => window.isVisible())).toBe(false)
     // A failed disable retains both the preference and a working restore menu.

@@ -2,7 +2,8 @@ import type * as Monaco from 'monaco-editor'
 import { useEffect, useEffectEvent, useState, type RefObject } from 'react'
 import { changesSchema } from '../language/completion'
 import { currentExecution } from '../language/execution'
-import { engineNames, type DatabaseEvent, type DesktopApi, type HistoryEntry, type WorkspaceTab } from '../shared/contracts'
+import { mayChangeDatabase } from '../language/query-changes'
+import { engineNames, type DatabaseEvent, type DesktopApi, type HistoryEntry, type SessionInfo, type WorkspaceTab } from '../shared/contracts'
 import type { ExecutionSource } from '../shared/execution'
 import type { ExplainRequest, ExplainResult } from '../shared/explain'
 import { parameterNames, type QueryParameter } from '../shared/parameters'
@@ -15,10 +16,19 @@ interface Options {
   api: DesktopApi; runtime: WorkspaceRuntime; tab: WorkspaceTab
   editorRef: RefObject<Monaco.editor.IStandaloneCodeEditor | null>
   sessions: Pick<ReturnType<typeof useWorkspaceSessions>, 'handleSessionEvent' | 'cleanupLostSession' | 'refreshTables'>
+  confirmQueryChanges?: boolean
+}
+
+interface QueryRun {
+  tabId: string
+  session: SessionInfo
+  sql: string
+  source?: ExecutionSource
+  retainGrid: boolean
 }
 
 /** Binds each execution and incoming event to its original tab/session/query identity. */
-export function useQueryExecution({ api, runtime, tab, editorRef, sessions }: Options) {
+export function useQueryExecution({ api, runtime, tab, editorRef, sessions, confirmQueryChanges = true }: Options) {
   const { workspaceRef, statesRef, patchState, changeStates, changeWorkspace, report } = runtime
   const { handleSessionEvent, cleanupLostSession, refreshTables } = sessions
   const { id: tabId, sql } = tab
@@ -44,7 +54,8 @@ export function useQueryExecution({ api, runtime, tab, editorRef, sessions }: Op
     setBaseline({ owner: tabId, result })
   }
 
-  const [parameterRun,setParameterRun]=useState<{tabId:string;sessionId:string;sql:string;names:string[];source?:ExecutionSource}>()
+  const [parameterRun, setParameterRun] = useState<{ request: QueryRun; names: string[] }>()
+  const [pendingRun, setPendingRun] = useState<{ request: QueryRun; parameters?: QueryParameter[] }>()
 
   const [history, setHistory] = useState<HistoryEntry[]>([])
 
@@ -67,10 +78,9 @@ export function useQueryExecution({ api, runtime, tab, editorRef, sessions }: Op
     } finally { if (statesRef.current[tabId]?.session?.id === request.sessionId) patchState(tabId, { schemaLoading: false }); cleanupLostSession(request.sessionId) }
   }
 
-  async function run(text?: string, parameters?:QueryParameter[], source?: ExecutionSource) {
+  async function run(text?: string, source?: ExecutionSource) {
     const current = statesRef.current[tabId]
-    if (!current?.session || tabOperationBusy(current)) return
-    if (current.gridChanges.length) { report(new Error('Apply or discard staged table edits before running SQL.')); return }
+    if (!current?.session || tabOperationBusy(current) || parameterRun || pendingRun) return
     const editor = editorRef.current, selection = editor?.getSelection()
     if (text === undefined && editor?.getModel()?.uri.path !== `/query/${tabId}.sql`) return
     const selected = selection ? editor?.getModel()?.getValueInRange(selection) : ''
@@ -82,15 +92,47 @@ export function useQueryExecution({ api, runtime, tab, editorRef, sessions }: Op
       const start = offset + raw.length - raw.trimStart().length
       source = { document: sql, sql: query, start, end: start + query.length, prefixLength: 0 }
     }
-    if (current.session.safety?.protected && current.session.safety.unlockedUntil <= Date.now() && !/^\s*(COMMIT|ROLLBACK)\s*;?\s*$/i.test(query)) { report(new Error('This protected connection is locked. Unlock the connection and its shared tabs before executing SQL.')); return }
-    const names=parameterNames(query,current.session.engine,current.session.mysqlSqlMode?.noBackslashEscapes,current.session.mysqlSqlMode?.ansiQuotes)
-    if(names.length>100){report(new Error('A query may use up to 100 distinct named parameters.'));return}
-    if(!parameters&&names.length){setParameterRun({tabId,sessionId:current.session.id,sql:query,names,source});return}
-    const id = crypto.randomUUID(), sessionId = current.session.id
-    const retainedGrid = text && /^(COMMIT|ROLLBACK)$/.test(text) ? current.grid : null
-    patchState(tabId, { execution: source, failure: undefined, grid: retainedGrid, gridChanges: [], gridExpired: Boolean(retainedGrid), error: '', running: true, queryId: id, resultPartial: true, resultSource: `${tab.title} · ${engineNames[current.session.engine]} · ${current.session.name} · started in ${current.session.database || "server context"}`, results: [], activeResult: 0, resultSelectionChanged: false, messages: [], duration: null, status: 'Running', showMessages: false, schemaStale: current.schemaStale || changesSchema(query, current.session.engine) })
+    await submit({ tabId, session: current.session, sql: query, source, retainGrid: text === 'COMMIT' || text === 'ROLLBACK' }).catch(report)
+  }
+
+  async function submit(request: QueryRun, parameters?: QueryParameter[], confirmed = false) {
+    const { tabId, session: target, sql: query, source } = request
+    const current = statesRef.current[tabId], session = current?.session, mode = session?.mysqlSqlMode
+    if (!session || tabId !== workspaceRef.current.activeTabId || session.id !== target.id || session.database !== target.database ||
+        mode?.noBackslashEscapes !== target.mysqlSqlMode?.noBackslashEscapes || mode?.ansiQuotes !== target.mysqlSqlMode?.ansiQuotes) {
+      throw new Error('The target session changed. Run the SQL again to review the current target.')
+    }
+    if (tabOperationBusy(current)) throw new Error('Wait for the current operation to finish.')
+    if (current.gridChanges.length) throw new Error('Apply or discard staged table edits before running SQL.')
+    if (session.safety?.protected && session.safety.unlockedUntil <= Date.now() && !/^\s*(COMMIT|ROLLBACK)\s*;?\s*$/i.test(query)) {
+      throw new Error('This protected connection is locked. Unlock the connection and its shared tabs before executing SQL.')
+    }
+    if (!parameters && !confirmed) {
+      const names = parameterNames(query, session.engine, mode?.noBackslashEscapes, mode?.ansiQuotes)
+      if (names.length > 100) throw new Error('A query may use up to 100 distinct named parameters.')
+      if (names.length) { setParameterRun({ request, names }); return }
+    }
+    if (!confirmed && confirmQueryChanges && mayChangeDatabase(query, session.engine, mode)) {
+      setPendingRun({ request, parameters })
+      return
+    }
+    const id = crypto.randomUUID(), sessionId = session.id
+    const retainedGrid = request.retainGrid ? current.grid : null
+    patchState(tabId, { execution: source, failure: undefined, grid: retainedGrid, gridChanges: [], gridExpired: Boolean(retainedGrid), error: '', running: true, queryId: id, resultPartial: true, resultSource: `${tab.title} · ${engineNames[session.engine]} · ${session.name} · started in ${session.database || "server context"}`, results: [], activeResult: 0, resultSelectionChanged: false, messages: [], duration: null, status: 'Running', showMessages: false, schemaStale: current.schemaStale || changesSchema(query, session.engine) })
     try { await api.run({ sessionId, viewId: tabId, queryId: id, sql: query, parameters, singleUnit: source?.singleUnit, maxRows: 1000 }) }
     catch (error) { if (statesRef.current[tabId]?.queryId === id) patchState(tabId, { running: false, status: 'Failed', error: message(error), failure: { start: 0, end: query.length, scope: 'script' } }) }
+  }
+
+  async function runWithParameters(values: QueryParameter[]) {
+    if (!parameterRun) return
+    await submit(parameterRun.request, values)
+    setParameterRun(undefined)
+  }
+
+  async function confirmRun() {
+    if (!pendingRun) return
+    setPendingRun(undefined)
+    await submit(pendingRun.request, pendingRun.parameters, true).catch(report)
   }
 
   function runCurrent() {
@@ -98,13 +140,13 @@ export function useQueryExecution({ api, runtime, tab, editorRef, sessions }: Op
     if (!model || !position || !session) return
     try {
       const selected = currentExecution(sql, model.getOffsetAt(position), session.engine, session.mysqlSqlMode)
-      void run(selected.sql, undefined, { ...selected, document: sql, singleUnit: true })
+      void run(selected.sql, { ...selected, document: sql, singleUnit: true })
     } catch (error) { report(error) }
   }
 
   function runScript() {
     const query = sql.trim(), start = sql.length - sql.trimStart().length
-    void run(query, undefined, { document: sql, sql: query, start, end: start + query.length, prefixLength: 0 })
+    void run(query, { document: sql, sql: query, start, end: start + query.length, prefixLength: 0 })
   }
 
   async function exportCsv() {
@@ -140,6 +182,6 @@ export function useQueryExecution({ api, runtime, tab, editorRef, sessions }: Op
     return () => { disposed = true; off() }
   }, [api])
 
-  return { history, setHistory, explainText, setExplainText, parameterRun, setParameterRun,
+  return { history, setHistory, explainText, setExplainText, parameterRun, setParameterRun, runWithParameters, pendingRun, setPendingRun, confirmRun,
     openExplain, explainQuery, planBaseline, pinPlan, run, runCurrent, runScript, exportCsv }
 }

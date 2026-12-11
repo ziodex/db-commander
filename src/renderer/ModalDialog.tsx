@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, type ComponentPropsWithoutRef } from 'react'
 
 /** Native modality makes the background inert; retain a predictable keyboard
  * loop and return to the invoking control when the dialog is removed. */
-export function ModalDialog({ onDismiss, onKeyDown, children, className = '', fallbackFocus, ...props }: ComponentPropsWithoutRef<'dialog'> & { onDismiss(): void; fallbackFocus?: HTMLElement | null }) {
+export function ModalDialog({ onDismiss, onKeyDown, children, className = '', fallbackFocus, role = 'dialog', ...props }: ComponentPropsWithoutRef<'dialog'> & { onDismiss(): void; fallbackFocus?: HTMLElement | null }) {
   const ref = useRef<HTMLDialogElement>(null)
   const previous = useRef(document.activeElement as HTMLElement | null)
   const fallback = useRef(fallbackFocus)
@@ -19,7 +19,7 @@ export function ModalDialog({ onDismiss, onKeyDown, children, className = '', fa
       })
     }
   }, [])
-  return <dialog {...props} ref={ref} className={`modal-dialog ${className}`} role="dialog" aria-modal="true" tabIndex={-1}
+  return <dialog {...props} ref={ref} className={`modal-dialog ${className}`} role={role} aria-modal="true" tabIndex={-1}
     onCancel={event => { event.preventDefault(); event.stopPropagation(); onDismiss() }}
     onKeyDown={event => {
       event.stopPropagation()

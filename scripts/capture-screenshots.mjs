@@ -114,6 +114,8 @@ try {
     }, sql)
     await page.keyboard.press('Escape')
     await page.getByRole('button', { name: /^Run SQL/ }).click()
+    const warning = page.getByRole('alertdialog', { name: 'Run SQL that may change the database?' })
+    if (await warning.isVisible()) await warning.getByRole('button', { name: 'Run SQL', exact: true }).click()
     await expect(page.locator('.status-text')).toHaveText(/^(Completed|Failed)$/, { timeout: 30_000 })
     if (await page.locator('.status-text').innerText() === 'Failed') throw new Error(`Demo SQL failed: ${(await page.locator('body').innerText()).slice(-3000)}`)
   }

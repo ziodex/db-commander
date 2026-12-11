@@ -1,4 +1,4 @@
-import { waitForWorkspaceReady } from './workspace-ready'
+import { waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 import { profileAction } from './profile-actions'
 import { _electron as electron, test, expect, type ElectronApplication, type Page } from '@playwright/test'
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -276,7 +276,7 @@ for (const tunneled of [false, true]) test(`credentials postgres ${tunneled ? 'S
     await expect(page.getByRole('dialog')).toHaveCount(0)
     async function run(sql: string) {
       await page.locator('.monaco-editor').click(); await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A'); await page.keyboard.insertText(sql)
-      await page.getByRole('button', { name: /^Run SQL/ }).click(); await expect(page.locator('.status-text')).toHaveText('Completed')
+      await runWorkspaceSql(page); await expect(page.locator('.status-text')).toHaveText('Completed')
     }
     await run('CREATE TEMP TABLE credential_session(n INT); INSERT INTO credential_session VALUES(77)')
     await page.getByRole('button', { name: 'New query tab', exact: true }).click(); await expect(page.locator('.status-text')).toHaveText('Connected')

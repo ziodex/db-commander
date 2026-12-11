@@ -1,4 +1,4 @@
-import { waitForWorkspaceReady } from './workspace-ready'
+import { waitForWorkspaceReady, confirmQueryChanges } from './workspace-ready'
 import { openSeparateQueryTab } from './separate-query-tab'
 import { _electron as electron, test, expect, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -29,6 +29,7 @@ async function run(page: Page, sql: string, editor?: Locator) {
   // during discovery and otherwise gets dropped on faster desktop workers.
   await expect(page.getByRole('button', { name: /^Run SQL/ })).toBeEnabled()
   await enter(page, sql, editor); await page.keyboard.press(`${modifier}+Enter`)
+  await confirmQueryChanges(page)
   await expect.poll(async () => ({ status: await page.locator('.status-text').innerText(), errors: await page.locator('.error-banner').allTextContents() })).toEqual({ status: 'Completed', errors: [] })
   await expect(page.getByRole('button', { name: /^Run SQL/ })).toBeEnabled(); if (await page.locator('.result-tabs button').count()) await page.locator('.result-tabs button').last().click()
 }

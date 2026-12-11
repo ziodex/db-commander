@@ -1,4 +1,4 @@
-import { waitForWorkspaceReady } from './workspace-ready'
+import { waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 import { _electron as electron, test, expect, type Page, type ElectronApplication } from '@playwright/test'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -30,7 +30,7 @@ test('SQLite file dialog, local SQL, transactions, read-only mode, Stop and cras
   }
   async function run(page: Page, sql: string) {
     await enter(page, sql)
-    await page.getByRole('button', { name: /^Run SQL/ }).click()
+    await runWorkspaceSql(page)
     await expect(page.locator('.status-text')).toHaveText('Completed')
   }
   async function connect(page: Page, mode: string) {
@@ -75,7 +75,7 @@ test('SQLite file dialog, local SQL, transactions, read-only mode, Stop and cras
     await page.getByRole('button', { name: 'Disconnect', exact: true }).click()
     await connect(page, 'read-only')
     await enter(page, 'DELETE FROM customers')
-    await page.getByRole('button', { name: /^Run SQL/ }).click()
+    await runWorkspaceSql(page)
     await expect(page.locator('.status-text')).toHaveText('Failed')
     await expect(page.locator('.error-banner')).toContainText('readonly')
     await page.getByRole('button', { name: 'Disconnect', exact: true }).click()

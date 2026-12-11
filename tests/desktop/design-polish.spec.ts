@@ -1,4 +1,4 @@
-import { waitForWorkspaceReady } from './workspace-ready'
+import { waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 import { withClipboard } from './clipboard-fixture'
 import { _electron as electron, test, expect, type Page } from '@playwright/test'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -210,7 +210,7 @@ async function connectLocal(page: Page) {
   await expect(page.getByRole('button', { name: /^Run SQL/ })).toBeEnabled()
 }
 async function execute(page: Page, sql: string) {
-  await enter(page, sql); await page.getByRole('button', { name: /^Run SQL/ }).click()
+  await enter(page, sql); await runWorkspaceSql(page)
   await expect(page.locator('.status-text')).toHaveText('Completed'); await expect(page.getByRole('button', { name: /^Run SQL/ })).toBeEnabled()
 }
 async function savedSql(page: Page) {
