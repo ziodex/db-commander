@@ -1,4 +1,4 @@
-import { waitForWorkspaceReady } from './workspace-ready'
+import { waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 import { _electron as electron, test, expect, type ElectronApplication, type Page } from '@playwright/test'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -22,7 +22,7 @@ async function connect(page: Page) {
   const form = page.getByRole('dialog'); await form.getByLabel('Database engine').selectOption('duckdb'); await form.getByLabel('Open mode').selectOption('memory')
   await form.getByRole('button', { name: 'Connect', exact: true }).click(); await expect(form).not.toBeVisible(); await expect(page.locator('.status-text')).toHaveText('Connected')
 }
-async function run(page: Page, sql: string) { await enter(page, sql); await page.getByRole('button', { name: /^Run SQL/ }).click(); await expect(page.locator('.status-text')).toHaveText('Completed'); if (await page.locator('.result-tabs button').count()) await page.locator('.result-tabs button').last().click() }
+async function run(page: Page, sql: string) { await enter(page, sql); await runWorkspaceSql(page); await expect(page.locator('.status-text')).toHaveText('Completed'); if (await page.locator('.result-tabs button').count()) await page.locator('.result-tabs button').last().click() }
 const workspace = (page: Page) => page.evaluate(() => window.dbCommander.loadWorkspace())
 
 test('workspace windows isolate sessions, saves, history and recovery while other windows remain open', async ({}, testInfo) => {

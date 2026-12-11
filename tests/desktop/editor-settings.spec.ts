@@ -1,4 +1,4 @@
-import { waitForWorkspaceReady } from './workspace-ready'
+import { waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 import { _electron as electron, test, expect, type ElectronApplication, type Page, type Locator } from '@playwright/test'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -47,7 +47,7 @@ async function enter(page: Page, sql: string) {
 async function workspace(page: Page) { return page.evaluate(() => window.dbCommander.loadWorkspace()) }
 async function text(page: Page) { const value = await workspace(page); return value?.tabs.find(tab => tab.id === value.activeTabId)?.sql }
 async function run(page: Page, sql: string) {
-  await enter(page, sql); await page.getByRole('button', { name: /^Run SQL/ }).click()
+  await enter(page, sql); await runWorkspaceSql(page)
   await expect(page.locator('.status-text')).toHaveText('Completed'); await expect(page.getByRole('button', { name: /^Run SQL/ })).toBeEnabled(); if (await page.locator('.result-tabs button').count()) await page.locator('.result-tabs button').last().click()
 }
 

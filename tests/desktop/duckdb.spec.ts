@@ -1,4 +1,4 @@
-import { waitForWorkspaceReady } from './workspace-ready'
+import { waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 import { _electron as electron, test, expect, type Page, type ElectronApplication } from '@playwright/test'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -30,7 +30,7 @@ test('DuckDB file dialog, analytics, transactions, cancellation, export and pers
   }
   async function run(page: Page, sql: string, status = 'Completed') {
     await enter(page, sql)
-    await page.getByRole('button', { name: /^Run SQL/ }).click()
+    await runWorkspaceSql(page)
     await expect(page.locator('.status-text')).toHaveText(status)
   }
   async function connect(page: Page, mode: string) {
@@ -71,7 +71,7 @@ test('DuckDB file dialog, analytics, transactions, cancellation, export and pers
     await page.getByRole('button', { name: 'Rollback', exact: true }).click()
     await expect(page.locator('.transaction-badge')).toHaveText('Autocommit')
     await enter(page, 'SELECT sum(sin(a.range+b.range)) FROM range(1000000) a CROSS JOIN range(1000000) b; DELETE FROM customers;')
-    await page.getByRole('button', { name: /^Run SQL/ }).click()
+    await runWorkspaceSql(page)
     await expect(page.locator('.status-text')).toHaveText('Running')
     await page.getByRole('button', { name: 'Stop', exact: true }).click()
     await expect(page.locator('.status-text')).toHaveText('Cancelled')

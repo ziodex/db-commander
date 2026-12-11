@@ -1,4 +1,4 @@
-import { waitForWorkspaceReady } from './workspace-ready'
+import { waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 import { openConnectionSettings, profileAction } from './profile-actions'
 import { _electron as electron, test, expect, type ElectronApplication, type Page } from '@playwright/test'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -18,7 +18,7 @@ async function launch(directory: string) {
 async function close(app?: ElectronApplication) { await app?.evaluate(({ app }) => app.exit(0)).catch(() => {}); await app?.close().catch(() => {}) }
 async function run(page: Page, sql: string) {
   await page.locator('.monaco-editor').click(); await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A'); await page.keyboard.insertText(sql); await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: /^Run SQL/ }).click(); await expect(page.locator('.status-text')).toHaveText('Completed')
+  await runWorkspaceSql(page); await expect(page.locator('.status-text')).toHaveText('Completed')
 }
 async function configure(page: Page, engine: 'sqlite' | 'duckdb', name: string, file: string) {
   const form = page.getByRole('dialog')

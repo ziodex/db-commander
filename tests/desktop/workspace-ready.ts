@@ -12,6 +12,17 @@ export async function waitForConnectionIdle(page: Page) {
   await expect(page.getByRole('button', { name: /^Run SQL/ })).toBeEnabled()
 }
 
+/** Run SQL prepared by a desktop test, accepting the write confirmation when shown. */
+export async function runWorkspaceSql(page: Page) {
+  await page.getByRole('button', { name: /^Run SQL/ }).click()
+  await confirmQueryChanges(page)
+}
+
+export async function confirmQueryChanges(page: Page) {
+  const warning = page.getByRole('alertdialog', { name: 'Run SQL that may change the database?' })
+  if (await warning.isVisible()) await warning.getByRole('button', { name: 'Run SQL', exact: true }).click()
+}
+
 export async function resizeWorkspace(app: ElectronApplication, page: Page, width: number, height: number, zoom: number) {
   const contentSize = await app.evaluate(({ BrowserWindow }, dimensions) => {
     const window = BrowserWindow.getAllWindows()[0]

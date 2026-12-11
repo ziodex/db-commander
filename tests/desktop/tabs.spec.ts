@@ -1,4 +1,4 @@
-import { waitForWorkspaceReady } from './workspace-ready'
+import { waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 import { openSeparateQueryTab } from './separate-query-tab'
 import { profileAction } from './profile-actions'
 import { _electron as electron, test, expect, type ElectronApplication, type Page } from '@playwright/test'
@@ -24,7 +24,7 @@ for (const engine of ['duckdb', 'postgres'] as const) test(`${engine} saved prof
     await page.keyboard.insertText(sql)
   }
   async function run(page: Page, sql: string, status = 'Completed') {
-    await enter(page, sql); await page.getByRole('button', { name: /^Run SQL/ }).click(); await expect(page.locator('.status-text')).toHaveText(status)
+    await enter(page, sql); await runWorkspaceSql(page); await expect(page.locator('.status-text')).toHaveText(status)
   }
   try {
     let page = await launch()

@@ -27,6 +27,16 @@ it('keeps database-switch confirmation on for older settings and recovers it ind
   expect(recoverEditorSettings({ ...disabled, confirmDatabaseSwitch: 'false' })).toEqual({ ...disabled, confirmDatabaseSwitch: true })
 })
 
+it('enables query-change confirmation for older settings and preserves an explicit opt-out', () => {
+  const { confirmQueryChanges, ...legacy } = DEFAULT_EDITOR_SETTINGS
+  expect(confirmQueryChanges).toBe(true)
+  expect(editorSettingsSchema.parse(legacy).confirmQueryChanges).toBeUndefined()
+  const disabled = { ...legacy, fontSize: 18, confirmQueryChanges: false }
+  expect(editorSettingsSchema.parse(disabled)).toEqual(disabled)
+  expect(recoverEditorSettings({ ...disabled, appearance: 'invalid' })).toEqual(disabled)
+  expect(recoverEditorSettings({ ...disabled, confirmQueryChanges: 'false' })).toEqual({ ...disabled, confirmQueryChanges: true })
+})
+
 it('validates portable shortcuts and independently recovers appearance and keyboard preferences', () => {
   const settings = { ...DEFAULT_EDITOR_SETTINGS, fontSize: 18, appearance: 'light', shortcuts: { run: 'F5', current: 'F9', format: 'CtrlCmd+Shift+F' } }
   expect(editorSettingsSchema.parse(settings)).toEqual(settings)

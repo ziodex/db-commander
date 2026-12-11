@@ -2,7 +2,7 @@ import { _electron as electron, test, expect, type Page } from '@playwright/test
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { waitForWorkspaceReady } from './workspace-ready'
+import { waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 import { queryTool } from './workspace-actions'
 
 async function run(page: Page, sql: string) {
@@ -12,7 +12,7 @@ async function run(page: Page, sql: string) {
   await expect(input).toBeEditable(); await editor.click(); await expect(input).toBeFocused()
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A'); await page.keyboard.insertText(sql); await page.keyboard.press('Escape')
   await expect.poll(() => page.evaluate(async () => { const workspace = await window.dbCommander.loadWorkspace(); return workspace?.tabs.find(tab => tab.id === workspace.activeTabId)?.sql })).toBe(sql)
-  await page.getByRole('button', { name: /^Run SQL/ }).click(); await expect(page.locator('.status-text')).toHaveText('Completed')
+  await runWorkspaceSql(page); await expect(page.locator('.status-text')).toHaveText('Completed')
   await expect(page.getByRole('button', { name: /^Run SQL/ })).toBeEnabled()
 }
 for (const engine of ['sqlite','duckdb'] as const) test(`D2 transfers ${engine}: reviewed table, saved mapping and captured copy without source replay`, async ({}, info) => {

@@ -1,4 +1,4 @@
-import { waitForWorkspaceReady } from './workspace-ready'
+import { waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 import { _electron as electron, test, expect } from '@playwright/test'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -48,7 +48,7 @@ for (const engine of ['mysql', 'mariadb'] as const) test(`${engine} desktop conn
     }
     async function run(sql: string) {
       await enter(sql)
-      await page.getByRole('button', { name: /^Run SQL/ }).click()
+      await runWorkspaceSql(page)
       await expect(page.locator('.status-text')).toHaveText('Completed')
     }
     await page.getByRole('button', { name: 'Begin', exact: true }).click()

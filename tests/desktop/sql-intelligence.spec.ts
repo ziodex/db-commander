@@ -2,7 +2,7 @@ import { _electron as electron, expect, test } from '@playwright/test'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { waitForWorkspaceReady } from './workspace-ready'
+import { waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 
 test('Q1 SQL intelligence keeps diagnostics, definition navigation and reviewed edits separate from execution', async ({}, info) => {
   const directory = mkdtempSync(join(tmpdir(), 'dbcommander-intelligence-'))
@@ -37,7 +37,7 @@ test('Q1 SQL intelligence keeps diagnostics, definition navigation and reviewed 
 
     await enter('CREATE TABLE q1_sales (amount INTEGER); CREATE MACRO q1_discount(amount, percent) AS amount * percent;')
     const run = page.getByRole('button', { name: /^Run SQL/ })
-    await run.click()
+    await runWorkspaceSql(page)
     await expect(page.locator('.status-text')).toHaveText('Completed')
     await expect(run).toBeEnabled()
     const before = await history()

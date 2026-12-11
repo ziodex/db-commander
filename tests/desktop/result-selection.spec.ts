@@ -1,4 +1,4 @@
-import { waitForWorkspaceReady } from './workspace-ready'
+import { waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 import { _electron as electron, test, expect, type ElectronApplication, type Page } from '@playwright/test'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -29,7 +29,7 @@ async function connect(page: Page) {
 }
 async function run(page: Page, sql: string) {
   await page.locator('.monaco-editor').click(); await page.keyboard.press(`${modifier}+A`); await page.keyboard.insertText(sql); await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: /^Run SQL/ }).click(); await expect(page.locator('.status-text')).toHaveText('Completed')
+  await runWorkspaceSql(page); await expect(page.locator('.status-text')).toHaveText('Completed')
   await expect(page.getByRole('button', { name: /^Run SQL/ })).toBeEnabled()
 }
 const cell = (page: Page, row: number, column: number) => page.locator(`[data-result-row="${row}"][data-result-column="${column}"]`)

@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { tableNode } from './explorer-actions'
-import { enterWorkspaceSql, resizeWorkspace, waitForConnectionIdle, waitForWorkspaceReady } from './workspace-ready'
+import { enterWorkspaceSql, resizeWorkspace, waitForConnectionIdle, waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 
 for (const engine of ['sqlite', 'duckdb', 'oracle'] as const) test(`database administration ${engine} reviews native maintenance`, async ({}, info) => {
   test.setTimeout(120_000)
@@ -32,7 +32,7 @@ for (const engine of ['sqlite', 'duckdb', 'oracle'] as const) test(`database adm
   async function run(sql: string) {
     await waitForConnectionIdle(page)
     await enterWorkspaceSql(page, sql)
-    await page.getByRole('button', { name: /^Run SQL/ }).click()
+    await runWorkspaceSql(page)
     await expect(page.locator('.status-text')).toHaveText('Completed')
     await waitForConnectionIdle(page)
   }

@@ -1,4 +1,4 @@
-import { waitForWorkspaceReady } from './workspace-ready'
+import { waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 import { tableAction } from './explorer-actions'
 import { withClipboard } from './clipboard-fixture'
 import { _electron as electron, test, expect } from '@playwright/test'
@@ -25,7 +25,7 @@ for (const engine of engineSchema.options) test(`inspection ${engine}: values, c
     })
   }
   async function run(sql: string) {
-    await enter(sql); await page.getByRole('button', { name: /^Run SQL/ }).click()
+    await enter(sql); await runWorkspaceSql(page)
     await expect.poll(async () => ({ status: await page.locator('.status-text').innerText(), errors: await page.locator('.error-banner').allTextContents() })).toEqual({ status: 'Completed', errors: [] })
     await expect(page.getByRole('button',{name:/^Run SQL/})).toBeEnabled()
   }

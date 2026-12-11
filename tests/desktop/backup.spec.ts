@@ -1,4 +1,4 @@
-import { waitForWorkspaceReady } from './workspace-ready'
+import { waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 import { openBackup } from './explorer-actions'
 import { _electron as electron, test, expect, type ElectronApplication, type Page } from '@playwright/test'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs'
@@ -22,7 +22,7 @@ for (const engine of ['sqlite', 'duckdb'] as const) test(`backup ${engine}: revi
     await expect(input).toBeEditable(); await editor.click(); await expect(input).toBeFocused()
     await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A'); await page.keyboard.insertText(sql); await page.keyboard.press('Escape')
     await expect.poll(async () => { const workspace = await page.evaluate(() => window.dbCommander.loadWorkspace()); return workspace?.tabs.find(tab => tab.id === workspace.activeTabId)?.sql }).toBe(sql)
-    await page.getByRole('button', { name: /^Run SQL/ }).click(); await expect(page.locator('.status-text')).toHaveText('Completed'); await expect(page.getByRole('button', { name: /^Run SQL/ })).toBeEnabled()
+    await runWorkspaceSql(page); await expect(page.locator('.status-text')).toHaveText('Completed'); await expect(page.getByRole('button', { name: /^Run SQL/ })).toBeEnabled()
   }
   try {
     let page = await launch()
@@ -140,6 +140,6 @@ for (const engine of ['postgres', 'mysql', 'mariadb', 'sqlserver', 'oracle'] as 
     // The source tab stays connected; restored data can be explicitly selected.
     await page.locator('.monaco-editor').first().click(); await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A')
     await page.keyboard.insertText(engine === 'oracle' ? `SELECT COUNT(*) FROM "${target}".customers; DROP USER "${target}" CASCADE;` : engine === 'postgres' ? `DROP DATABASE "${target}"; SELECT COUNT(*) FROM customers;` : `SELECT COUNT(*) FROM ${engine === 'sqlserver' ? `[${target}].dbo.customers` : '`' + target + '`.customers'}; DROP DATABASE ${engine === 'sqlserver' ? '[' + target + ']' : '`' + target + '`'};`)
-    await page.getByRole('button', { name: /^Run SQL/ }).click(); await expect(page.locator('.status-text')).toHaveText('Completed')
+    await runWorkspaceSql(page); await expect(page.locator('.status-text')).toHaveText('Completed')
   } finally { if (app) await app.close().catch(() => {}); rmSync(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }) }
 })

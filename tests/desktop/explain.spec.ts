@@ -1,4 +1,4 @@
-import { waitForWorkspaceReady } from './workspace-ready'
+import { waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 import { queryTool } from './workspace-actions'
 import { _electron as electron, test, expect } from '@playwright/test'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -15,7 +15,7 @@ for (const engine of engineSchema.options) test(`explain ${engine}: selected SQL
   const app = await electron.launch({ ...(process.env.SQLCOMMANDER_TEST_EXECUTABLE ? { executablePath: process.env.SQLCOMMANDER_TEST_EXECUTABLE } : { args: [resolve('.')] }), env: env as Record<string,string> })
   const page = await app.firstWindow(), name = `plan_ui_${Date.now()}`, q = (value: string) => quoteIdentifier(value,engine), key = process.platform === 'darwin' ? 'Meta' : 'Control'
   async function enter(sql: string) { await page.locator('.monaco-editor').click(); await page.keyboard.press(`${key}+A`); await page.keyboard.insertText(sql); await page.keyboard.press('Escape') }
-  async function run(sql: string) { await enter(sql); await page.getByRole('button', { name: /^Run SQL/ }).click(); await expect(page.locator('.status-text')).toHaveText('Completed'); await expect(page.getByRole('button',{name:/^Run SQL/})).toBeEnabled() }
+  async function run(sql: string) { await enter(sql); await runWorkspaceSql(page); await expect(page.locator('.status-text')).toHaveText('Completed'); await expect(page.getByRole('button',{name:/^Run SQL/})).toBeEnabled() }
   const plan = page.getByRole('dialog', { name: 'Query plan', exact: true })
   try {
     await waitForWorkspaceReady(page)

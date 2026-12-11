@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { MAX_TABS } from '../../src/shared/contracts'
 import { profileAction } from './profile-actions'
-import { waitForWorkspaceReady } from './workspace-ready'
+import { waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 
 async function launch(directory: string) {
   const env: Record<string, string | undefined> = { ...process.env, SQLCOMMANDER_USER_DATA: directory }; delete env.ELECTRON_RUN_AS_NODE
@@ -16,7 +16,7 @@ async function close(app?: ElectronApplication) { await app?.evaluate(({ app }) 
 async function run(page: Page, sql: string) {
   await page.locator('.monaco-editor').click(); await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A')
   await page.keyboard.insertText(sql); await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: /^Run SQL/ }).click(); await expect(page.locator('.status-text')).toHaveText('Completed')
+  await runWorkspaceSql(page); await expect(page.locator('.status-text')).toHaveText('Completed')
   await expect(page.getByRole('button', { name: /^Run SQL/ })).toBeEnabled()
   if (await page.locator('.result-tabs button').count()) await page.locator('.result-tabs button').last().click()
   await expect.poll(async () => {

@@ -2,7 +2,7 @@ import { _electron as electron, test, expect, type Page } from '@playwright/test
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { waitForWorkspaceReady } from './workspace-ready'
+import { waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 
 const key = process.platform === 'darwin' ? 'Meta' : 'Control'
 async function launch(args: string[] = []) {
@@ -30,7 +30,7 @@ async function enter(page: Page, sql: string) {
   await expect(editor.locator('.view-lines')).toContainText(sql)
 }
 async function run(page: Page, sql: string, status = 'Completed') {
-  await enter(page, sql); await page.getByRole('button', { name: /^Run SQL/ }).click()
+  await enter(page, sql); await runWorkspaceSql(page)
   await expect(page.locator('.status-text')).toHaveText(status)
 }
 const result = (page: Page, number: number) => page.getByRole('button', { name: `Result ${number}`, exact: true })

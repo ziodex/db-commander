@@ -2,7 +2,7 @@ import { _electron as electron, expect, test, type Page } from '@playwright/test
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
-import { waitForWorkspaceReady } from './workspace-ready'
+import { waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 import { openBackup } from './explorer-actions'
 
 async function enter(page: Page, sql: string) {
@@ -12,7 +12,7 @@ async function enter(page: Page, sql: string) {
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A'); await page.keyboard.insertText(sql); await page.keyboard.press('Escape')
   await expect.poll(async () => { const workspace = await page.evaluate(() => window.dbCommander.loadWorkspace()); return workspace?.tabs.find(tab => tab.id === workspace.activeTabId)?.sql }).toBe(sql)
 }
-async function run(page: Page, sql: string) { await enter(page, sql); await page.getByRole('button', { name: /^Run SQL/ }).click(); await expect(page.locator('.status-text')).toHaveText('Completed'); await expect(page.getByRole('button', { name: /^Run SQL/ })).toBeEnabled() }
+async function run(page: Page, sql: string) { await enter(page, sql); await runWorkspaceSql(page); await expect(page.locator('.status-text')).toHaveText('Completed'); await expect(page.getByRole('button', { name: /^Run SQL/ })).toBeEnabled() }
 
 for (const engine of ['sqlite', 'duckdb'] as const) test(`backup workflows ${engine}: file choices, inspection, restore connection and durable folder history`, async ({}, info) => {
   test.setTimeout(120000)

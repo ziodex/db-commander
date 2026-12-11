@@ -1,4 +1,4 @@
-import { waitForConnectionIdle, waitForWorkspaceReady } from './workspace-ready'
+import { waitForConnectionIdle, waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 import { _electron as electron, test, expect, type ElectronApplication, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { DatabaseSync } from 'node:sqlite'
@@ -43,7 +43,7 @@ async function connect(app: ElectronApplication, page: Page, engine: 'sqlite' | 
   await expect(form).toHaveCount(0); await expect(page.locator('.status-text')).toHaveText('Connected')
 }
 async function run(page: Page, sql: string) {
-  await enter(page, sql); await page.getByRole('button', { name: /^Run SQL/ }).click()
+  await enter(page, sql); await runWorkspaceSql(page)
   await expect(page.locator('.status-text')).toHaveText('Completed')
   if (await page.locator('.result-tabs button').count()) await page.locator('.result-tabs button').last().click()
 }

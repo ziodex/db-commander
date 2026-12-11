@@ -1,4 +1,4 @@
-import { enterWorkspaceSql, waitForConnectionIdle, waitForWorkspaceReady } from './workspace-ready'
+import { enterWorkspaceSql, waitForConnectionIdle, waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 import { databaseAction } from './workspace-actions'
 import { tableAction, tableNode } from './explorer-actions'
 import { verifyMigrationExport } from './migration-export'
@@ -396,7 +396,7 @@ test('schema changes duckdb: reviewed index remains reachable across themes and 
     await expect(run).toBeEnabled(); await page.locator('.monaco-editor').click()
     await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A')
     await page.keyboard.insertText('CREATE TABLE schema_layout (id INTEGER, amount INTEGER);')
-    await page.keyboard.press('Escape'); await run.click(); await expect(page.locator('.status-text')).toHaveText('Completed'); await expect(run).toBeEnabled()
+    await page.keyboard.press('Escape'); await runWorkspaceSql(page); await expect(page.locator('.status-text')).toHaveText('Completed'); await expect(run).toBeEnabled()
     await expect(tableNode(page, 'schema_layout')).toBeVisible({ timeout: 30000 })
     for (const theme of ['dark', 'light'] as const) {
       await page.getByRole('button', { name: 'Workspace', exact: true }).click()

@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { DEFAULT_PROFILE } from '../../src/shared/contracts'
 import { WorkspaceStore } from '../../src/storage/store'
-import { waitForConnectionIdle, waitForWorkspaceReady } from './workspace-ready'
+import { waitForConnectionIdle, waitForWorkspaceReady, runWorkspaceSql } from './workspace-ready'
 
 async function launch(directory: string) {
   const env: Record<string, string | undefined> = { ...process.env, SQLCOMMANDER_USER_DATA: directory }; delete env.ELECTRON_RUN_AS_NODE
@@ -29,7 +29,7 @@ const traffic = (app: ElectronApplication) => app.evaluate(() => (globalThis as 
 async function run(page: Page, sql: string, status = 'Completed') {
   await expect(page.getByRole('button', { name: /^Run SQL/ })).toBeEnabled()
   await page.locator('.monaco-editor').click(); await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A'); await page.keyboard.insertText(sql); await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: /^Run SQL/ }).click(); await expect(page.locator('.status-text')).toHaveText(status)
+  await runWorkspaceSql(page); await expect(page.locator('.status-text')).toHaveText(status)
   await expect(page.getByRole('button', { name: /^Run SQL/ })).toBeEnabled()
 }
 async function closeTab(page: Page, title: string) {
